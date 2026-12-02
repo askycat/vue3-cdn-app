@@ -1,17 +1,13 @@
-// 旧版本曾单独写入 token / token-expires-at；现在统一收敛到 Pinia persisted 的 app 键。
-localStorage.removeItem('token')
-localStorage.removeItem('token-expires-at')
-
 window.useAppStore = Pinia.defineStore('app', {
-  persist: true,
-
   state: () => ({
     token: '',
     tokenExpiresAt: 0, // Token 过期时间戳
-    userInfo: null,
+    appInfo: {}, 
+    userInfo: null, // 用户信息
     permissions: [], // 拥有的权限列表，例如：['user-add', 'user-edit']
     menus: [],                 // 路由与 KeepAlive 组件名称映射
   }),
+    persist: { pick: ['token', 'tokenExpiresAt','userInfo'] },
 
   getters: {
     isLoggedIn: (state) => !!state.token,
@@ -55,7 +51,7 @@ window.useAppStore = Pinia.defineStore('app', {
     },
     // 设置用户信息
     setUserInfo(userInfo) {
-      this.userInfo = userInfo
+       this.userInfo = userInfo
     },
     // 设置权限列表
     setPermissions(permissions) {
@@ -64,15 +60,13 @@ window.useAppStore = Pinia.defineStore('app', {
     // 加载应用信息（站点信息、用户信息、权限列表、菜单等）
     loadAppInfo() {
       return window.http.getAsync('/App/AppInfo').then(({ data }) => {
-        this.site = data.site
         document.title = data.site.title
         const favicon = document.querySelector('link[rel="icon"]')
         if (favicon) {
           favicon.href = data.site.favicon || './favicon.ico'
           favicon.removeAttribute('type')
         }
-        this.settings = data.settings
-        this.userInfo = data.user
+        this.appInfo = data
         this.permissions = []
 
         const getMenus = nodes => {
@@ -96,10 +90,17 @@ window.useAppStore = Pinia.defineStore('app', {
         window.registerPermissionRoutes(this.getRoutes)
       })
     },
+    loadUserInfo() {
+      return http.getAsync('/Member/Info', {}, { autoHandleError: false }).then(result => {
+        if (result.code !== 0) throw new Error(result.message)
+        this.setUserInfo(result.data)
+      })
+    },
     // 清除登录状态
     logout() {
       this.token = ''
       this.tokenExpiresAt = 0
+      this.appInfo = {}
       this.userInfo = null
       this.permissions = []
       window.resetPermissionRoutes?.()
