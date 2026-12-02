@@ -42,5 +42,5 @@ try {
   await revealApp()
 } catch (error) {
   console.error('页面初始化失败', error)
-  document.querySelector('#app-preloader p').textContent = '加载失败，请刷新重试'
+  document.querySelector('.app-preloader__text').textContent = '加载失败，请刷新重试'
 }
