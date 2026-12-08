@@ -17,10 +17,7 @@ try {
     })()
   ])
   async function revealApp() {
-   // await nextTick()
     await document.fonts.ready
-    // 先完成一帧布局和组件尺寸测量，下一帧再展示首屏。
-    //await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     document.getElementById('app-preloader').remove()
   }
   const app = createApp(App)
@@ -30,11 +27,13 @@ try {
   loadDirectives(app)
   // 首屏依赖的登录状态先就绪，避免异步组件挂载中途被替换。
   const appStore = useAppStore()
-  //await appStore.loadAppInfo()
+  await Promise.allSettled([
+    appStore.loadAppInfo(),
+    appStore.loadUserInfo()
+  ])
 
   initLanguage(appStore.appInfo.languages || [])
 
- // if (appStore.isLoggedIn) await appStore.loadUserInfo()
   app.use(router)
   await router.isReady()
   app.mount('#app')

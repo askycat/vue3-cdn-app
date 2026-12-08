@@ -57,16 +57,20 @@ window.useAppStore = Pinia.defineStore('app', {
     setPermissions(permissions) {
       this.permissions = permissions
     },
-    // 加载应用信息（站点信息、用户信息、权限列表、菜单等）
+    // 获取用户端公共配置，路由继续由前端定义。
     loadAppInfo() {
-      return window.http.getAsync('/App/AppInfo').then(({ data }) => {
-        document.title = data.site.title
+      return
+      return window.http.getAsync('/App/AppInfo', {}, { autoHandleError:false }).then(result => {
+        if (result.code !== 0) throw new Error(result.msg)
+
+        document.title = result.data.site.title
         const favicon = document.querySelector('link[rel="icon"]')
         if (favicon) {
-          favicon.href = data.site.favicon || './favicon.ico'
+          favicon.href = result.data.site.favicon || './favicon.ico'
           favicon.removeAttribute('type')
         }
-        this.appInfo = data
+
+        this.appInfo = result.data
         this.permissions = []
 
         const getMenus = nodes => {
@@ -91,9 +95,11 @@ window.useAppStore = Pinia.defineStore('app', {
       })
     },
     loadUserInfo() {
-      return http.getAsync('/Member/Info', {}, { autoHandleError: false }).then(result => {
-        if (result.code !== 0) throw new Error(result.message)
+      if (!this.token) return Promise.resolve()
+      return window.http.getAsync('/Auth/Me', {}, { autoHandleError:false }).then(result => {
+        if (result.code !== 0) throw new Error(result.msg)
         this.setUserInfo(result.data)
+        return result.data
       })
     },
     // 清除登录状态
